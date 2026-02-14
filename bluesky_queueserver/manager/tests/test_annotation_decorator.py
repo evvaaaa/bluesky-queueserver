@@ -1,10 +1,19 @@
+from typing import Annotated as A
 import inspect
 import typing
 
+from enum import Enum, StrEnum
 import jsonschema
 import pytest
+from ophyd import Device as OSDevice
+from bluesky import plan_stubs as bps
+from ophyd_async.core import Device as OADevice
 
-from bluesky_queueserver.manager.annotation_decorator import parameter_annotation_decorator
+from bluesky_queueserver.manager.annotation_decoration import (
+    parameter_annotation_decorator,
+    AnnotationInfo as QSA,
+    parse_annotations,
+)
 
 _simple_annotation = {
     "description": "Simple generator function",
@@ -122,7 +131,10 @@ _simple_annotation_with_min_max_step = {
 _simple_annotation_long_descriptions = {
     "description": "Simple function with type annotations and long description. " * 10,
     "parameters": {
-        "val_arg": {"description": "Long description of the parameter 'val_arg'. " * 10, "annotation": "float"},
+        "val_arg": {
+            "description": "Long description of the parameter 'val_arg'. " * 10,
+            "annotation": "float",
+        },
         "val_kwarg": {
             "description": "Long description of the parameter 'val_kwarg'. " * 10,
             "annotation": "int",
@@ -539,3 +551,90 @@ def test_annotation_dectorator_10():
         yield from [1, 2, 3]
 
     assert inspect.isgeneratorfunction(func) is True
+
+
+class OADevice1(OADevice): ...
+
+
+class OADevice2(OADevice): ...
+
+
+class OSDevice1(OSDevice): ...
+
+
+class OSDevice2(OSDevice): ...
+
+
+class SomeIntEnum(Enum):
+    A = 1
+    B = 2
+    C = 3
+
+
+class SomeEnum(Enum):
+    A = "1"
+    B = "2"
+    C = "3"
+
+
+class SomeStrEnum(StrEnum):
+    A = "1"
+    B = "2"
+    C = "3"
+
+
+def plan_with_standard_inputs(
+    a: A[int, QSA(min=0, max=100, step=1)],
+    b: A[str, QSA()],
+    c: int | float,
+    d: SomeIntEnum,
+    e: SomeEnum,
+    f: SomeStrEnum,
+    g: int | float | None = None,
+    h: SomeEnum = SomeEnum.A,
+):
+    yield from bps.null()
+
+
+def plan_with_device_and_plan_arguments(
+    a: list[OADevice | OSDevice],
+    b: A[str, QSA()],
+    c: int | float,
+    d: SomeIntEnum,
+    e: SomeEnum,
+    f: SomeStrEnum,
+    g: int | float | None = None,
+    h: SomeEnum = SomeEnum.A,
+):
+    yield from bps.null()
+
+
+def test_annotation_info():
+    assert parse_annotations(plan_with_standard_inputs) == {
+        "a": {
+            "annotation": "int",
+            "convert_device_names": False,
+            "convert_plan_names": False,
+            "max": 100,
+            "min": 0,
+            "step": 1,
+        },
+        "b": {"annotation": "str", "convert_device_names": False, "convert_plan_names": False},
+        "c": {"annotation": "int | float"},
+        "d": {"annotation": "SomeIntEnum", "enums": {"SomeIntEnum": [1, 2, 3]}},
+        "e": {"annotation": "SomeEnum", "enums": {"SomeEnum": ["1", "2", "3"]}},
+        "f": {"annotation": "SomeStrEnum", "enums": {"SomeStrEnum": ["1", "2", "3"]}},
+        "g": {"annotation": "int | float | None", "default": None},
+        "h": {"annotation": "SomeEnum", "default": SomeEnum.A, "enums": {"SomeEnum": ["1", "2", "3"]}},
+    }
+
+    assert parse_annotations(plan_with_device_and_plan_arguments) == {
+        "a": {"annotation": "list[ophyd_async.core._device.Device | ophyd.device.Device]"},
+        "b": {"annotation": "str", "convert_device_names": False, "convert_plan_names": False},
+        "c": {"annotation": "int | float"},
+        "d": {"annotation": "SomeIntEnum", "enums": {"SomeIntEnum": [1, 2, 3]}},
+        "e": {"annotation": "SomeEnum", "enums": {"SomeEnum": ["1", "2", "3"]}},
+        "f": {"annotation": "SomeStrEnum", "enums": {"SomeStrEnum": ["1", "2", "3"]}},
+        "g": {"annotation": "int | float | None", "default": None},
+        "h": {"annotation": "SomeEnum", "default": SomeEnum.A, "enums": {"SomeEnum": ["1", "2", "3"]}},
+    }

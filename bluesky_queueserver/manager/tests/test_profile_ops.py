@@ -23,8 +23,14 @@ import yaml
 from bluesky import protocols
 from packaging import version
 
-from bluesky_queueserver import gen_list_of_plans_and_devices, register_device, register_plan
-from bluesky_queueserver.manager.annotation_decorator import parameter_annotation_decorator
+from bluesky_queueserver import (
+    gen_list_of_plans_and_devices,
+    register_device,
+    register_plan,
+)
+from bluesky_queueserver.manager.annotation_decoration import (
+    parameter_annotation_decorator,
+)
 from bluesky_queueserver.manager.profile_ops import (
     ScriptLoadingError,
     _build_device_name_list,
@@ -78,7 +84,9 @@ from .common import (
     remove_run_engine_config_from_startup,
 )
 
-python_version = sys.version_info  # Can be compare to tuples (such as 'python_version >= (3, 9)')
+python_version = (
+    sys.version_info
+)  # Can be compare to tuples (such as 'python_version >= (3, 9)')
 pydantic_version_major = version.parse(pydantic.__version__).major
 
 
@@ -87,7 +95,9 @@ def test_get_default_startup_dir():
     Function `get_default_startup_dir`
     """
     pc_path = get_default_startup_dir()
-    assert os.path.exists(pc_path), "Directory with default profile collection deos not exist."
+    assert os.path.exists(
+        pc_path
+    ), "Directory with default profile collection deos not exist."
 
 
 def test_load_profile_collection_01():

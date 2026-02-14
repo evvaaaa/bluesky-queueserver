@@ -1,68 +1,7 @@
 import copy
 import functools
 import inspect
-
-import jsonschema
-
-_parameter_annotation_schema = {
-    "type": "object",
-    "properties": {
-        "description": {"type": "string"},
-        "parameters": {
-            "type": "object",
-            "additionalProperties": {
-                "type": "object",
-                "additionalProperties": False,
-                "properties": {
-                    "description": {"type": "string"},
-                    "annotation": {"type": "string"},
-                    "devices": {
-                        "$ref": "#/definitions/custom_types_plans_devices",
-                    },
-                    "plans": {
-                        "$ref": "#/definitions/custom_types_plans_devices",
-                    },
-                    "enums": {
-                        "$ref": "#/definitions/custom_types",
-                    },
-                    "default": {},  # Expression of any time should be accepted
-                    "min": {"type": "number"},
-                    "max": {"type": "number"},
-                    "step": {"type": "number"},
-                    "convert_plan_names": {"type": "boolean"},
-                    "convert_device_names": {"type": "boolean"},
-                },
-            },
-        },
-    },
-    "additionalProperties": False,
-    "definitions": {
-        "custom_types": {
-            "type": "object",
-            "additionalProperties": False,
-            "patternProperties": {
-                "^[_a-zA-Z][_a-zA-Z0-9]*$": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                },
-            },
-        },
-        "custom_types_plans_devices": {
-            "type": "object",
-            "additionalProperties": False,
-            "patternProperties": {
-                "^[_a-zA-Z][_a-zA-Z0-9]*$": {
-                    "anyOf": [
-                        {
-                            "type": "array",
-                            "items": {"type": "string"},
-                        },
-                    ],
-                },
-            },
-        },
-    },
-}
+from ._schema import PARAMETER_ANNOTATION_VALIDATOR
 
 
 def parameter_annotation_decorator(annotation):
@@ -279,16 +218,8 @@ def parameter_annotation_decorator(annotation):
         nonlocal annotation
         annotation = copy.deepcopy(annotation)
 
-        # Create custom validator which recognizes lists and tuples as jsonschema 'arrays'
-        def is_array(checker, instance):
-            return isinstance(instance, (list, tuple))
-
-        type_checker = jsonschema.Draft3Validator.TYPE_CHECKER.redefine("array", is_array)
-        ValidatorCustom = jsonschema.validators.extend(jsonschema.Draft7Validator, type_checker=type_checker)
-        validator = ValidatorCustom(schema=_parameter_annotation_schema)
-
         # Validate annotation
-        validator.validate(annotation)
+        PARAMETER_ANNOTATION_VALIDATOR.validate(annotation)
 
         sig = inspect.signature(func)
         parameters = sig.parameters

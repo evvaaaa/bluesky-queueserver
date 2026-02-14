@@ -11,6 +11,7 @@ pydantic
 python-multipart
 pyyaml
 pyzmq
+zmq
 redis[hiredis]
 requests
 typing-extensions;python_version<'3.8'
